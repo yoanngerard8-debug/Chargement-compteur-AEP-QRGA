@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CompteurAEP — Rechargement des données</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --qrga-bleu:     #1d3557; /* Bleu institutionnel QRGA */
+    --qrga-vert:     #2a9d8f; /* Vert service des eaux / environnement */
+    --fond-gris:     #f8f9fa;
+    --blanc:         #ffffff;
+    --bordure:       #e2e8f0;
+    --texte-sombre:  #2d3748;
+    --texte-clair:   #718096;
+    --orange:        #f4a261;
+    --rouge:         #e63946;
+    --radius:        10px;
+    --transition:    0.2s ease;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--fond-gris);
+    color: var(--texte-sombre);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1rem 4rem;
+  }
+
+  /* ── En-tête ── */
+  header {
+    width: 100%;
+    max-width: 680px;
+    margin-bottom: 2rem;
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    background: var(--blanc);
+    padding: 1.25rem 1.75rem;
+    border-radius: 14px;
+    border: 1px solid var(--bordure);
+    box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+  }
+  .logo-client {
+    height: 55px;
+    max-width: 200px;
+    display: flex; 
+    align-items: center; 
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .logo-client img { height: 100%; width: auto; object-fit: contain; }
+  header h1 { font-size: 1.2rem; font-weight: 700; color: var(--qrga-bleu); letter-spacing: -.01em; }
+  header p  { font-size: .8rem; color: var(--texte-clair); margin-top: 2px; font-weight: 500; }
+
+  /* ── Carte principale ── */
+  .card {
+    width: 100%;
+    max-width: 680px;
+    background: var(--blanc);
+    border: 1px solid var(--bordure);
+    border-radius: 14px;
+    overflow: hidden;
+    margin-bottom: 1.25rem;
+    box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+  }
+  .card-header {
+    padding: .85rem 1.25rem;
+    background: var(--fond-gris);
+    border-bottom: 1px solid var(--bordure);
+    display: flex; align-items: center; gap: .6rem;
+    font-size: .8rem; font-weight: 700; color: var(--qrga-bleu);
+    letter-spacing: .04em; text-transform: uppercase;
+  }
+  .card-header .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--qrga-vert); flex-shrink: 0;
+  }
+  .card-body { padding: 1.5rem 1.25rem; }
+
+  /* ── Formulaires ── */
+  .field-group { margin-bottom: 1.1rem; }
+  label {
+    display: block; font-size: .75rem; font-weight: 600;
+    color: var(--texte-sombre); margin-bottom: .45rem; letter-spacing: .02em;
+  }
+  input[type="text"], input[type="password"] {
+    width: 100%; padding: .65rem .9rem;
+    background: var(--blanc); border: 1px solid #cbd5e1;
+    border-radius: var(--radius); color: var(--texte-sombre);
+    font-family: 'Inter', sans-serif; font-size: .87rem;
+    outline: none; transition: border-color var(--transition), box-shadow var(--transition);
+  }
+  input[type="text"]:focus, input[type="password"]:focus {
+    border-color: var(--qrga-bleu);
+    box-shadow: 0 0 0 3px rgba(29, 53, 87, 0.1);
+  }
+  input[type="text"]::placeholder, input[type="password"]::placeholder {
+    color: #94a3b8;
+  }
+  input[disabled] { background: var(--fond-gris); color: var(--texte-clair); cursor: not-allowed; }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+
+  /* ── Drop zone ── */
+  .dropzone {
+    border: 2px dashed #cbd5e1;
+    border-radius: var(--radius);
+    padding: 2.5rem 1rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color var(--transition), background var(--transition);
+    position: relative;
+    background: var(--fond-gris);
+  }
+  .dropzone:hover, .dropzone.drag-over {
+    border-color: var(--qrga-vert);
+    background: rgba(42, 157, 143, 0.05);
+  }
+  .dropzone input[type="file"] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .dropzone-icon { font-size: 2.2rem; margin-bottom: .5rem; }
+  .dropzone-label { font-size: .88rem; color: var(--texte-sombre); font-weight: 600; }
+  .dropzone-sub { font-size: .75rem; color: var(--texte-clair); margin-top: .3rem; }
+  .file-selected {
+    background: rgba(42, 157, 143, 0.08); border-color: var(--qrga-vert); border-style: solid;
+  }
+  .file-selected .dropzone-label { color: var(--qrga-vert); }
+
+  /* ── Boutons ── */
+  .btn-primary {
+    width: 100%; padding: .85rem;
+    background: var(--qrga-bleu); color: var(--blanc);
+    border: none; border-radius: var(--radius);
+    font-family: 'Inter', sans-serif; font-size: .92rem; font-weight: 700;
+    cursor: pointer; letter-spacing: .01em;
+    transition: background var(--transition), opacity var(--transition), transform .1s;
+    display: flex; align-items: center; justify-content: center; gap: .5rem;
+    margin-top: 1.25rem;
+    box-shadow: 0 4px 6px -1px rgba(29, 53, 87, 0.2);
+  }
+  .btn-primary:hover:not(:disabled) { background: #2c4c7c; }
+  .btn-primary:active:not(:disabled) { transform: scale(.99); }
+  .btn-primary:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; }
+
+  /* ── Étapes de progression ── */
+  #progress-section { display: none; }
+  .steps { display: flex; flex-direction: column; gap: .6rem; }
+  .step {
+    display: flex; align-items: center; gap: .85rem;
+    padding: .7rem .9rem;
+    border-radius: 8px;
+    background: var(--blanc);
+    border: 1px solid var(--bordure);
+  }
+  .step.active  { border-color: var(--qrga-bleu); background: rgba(29, 53, 87, 0.02); }
+  .step.done    { border-color: var(--qrga-vert); background: rgba(42, 157, 143, 0.02); }
+  .step.error   { border-color: var(--rouge); background: rgba(230, 57, 70, 0.02); }
+  .step-icon {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: #e2e8f0; color: var(--texte-clair); flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: .8rem; font-weight: 600;
+  }
+  .step.active .step-icon { background: var(--qrga-bleu); color: var(--blanc); }
+  .step.done   .step-icon { background: var(--qrga-vert); color: var(--blanc); }
+  .step.error  .step-icon { background: var(--rouge); color: var(--blanc); }
+  .step-text { flex: 1; }
+  .step-label { font-size: .84rem; font-weight: 600; color: var(--texte-sombre); }
+  .step-detail { font-size: .73rem; color: var(--texte-clair); margin-top: 2px; font-family: 'JetBrains Mono', monospace; }
+  .step.active .step-detail { color: var(--qrga-bleu); font-weight: 500; }
+  .step.done   .step-detail { color: var(--qrga-vert); font-weight: 500; }
+  .step.error  .step-detail { color: var(--rouge); font-weight: 500; }
+
+  /* Spinner */
+  .spinner {
+    width: 14px; height: 14px;
+    border: 2px solid rgba(255,255,255,.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Rapport final ── */
+  #report-section { display: none; }
+  .report-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: .75rem; margin-bottom: 1rem;
+  }
+  .stat-box {
+    background: var(--fond-gris); border: 1px solid var(--bordure);
+    border-radius: 8px; padding: .9rem 1rem;
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+  }
+  .stat-box.success { border-color: var(--qrga-vert); background: rgba(42, 157, 143, 0.05); }
+  .stat-box.warning { border-color: var(--orange); background: rgba(244, 162, 97, 0.05); }
+  .stat-val { font-size: 1.6rem; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+  .stat-box.success .stat-val { color: var(--qrga-vert); }
+  .stat-box.warning .stat-val { color: var(--orange); }
+  .stat-val.cyan { color: var(--qrga-bleu); }
+  .stat-lbl { font-size: .72rem; color: var(--texte-clair); margin-top: .25rem; text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
+
+  .report-banner {
+    padding: 1rem 1.25rem;
+    border-radius: 8px;
+    margin-bottom: .75rem;
+    display: flex; align-items: center; gap: .75rem;
+    font-size: .88rem; font-weight: 600;
+  }
+  .report-banner.ok    { background: rgba(42, 157, 143, 0.1); border: 1px solid var(--qrga-vert);  color: var(--qrga-vert); }
+  .report-banner.warn  { background: rgba(244, 162, 97, 0.1); border: 1px solid var(--orange); color: var(--orange); }
+  .report-banner.fail  { background: rgba(230, 57, 70, 0.1); border: 1px solid var(--rouge);  color: var(--rouge); }
+
+  .log-block {
+    background: #1a202c; border: 1px solid #2d3748;
+    border-radius: 8px; padding: .85rem 1rem;
+    font-family: 'JetBrains Mono', monospace; font-size: .72rem;
+    color: #a0aec0; max-height: 160px; overflow-y: auto;
+    line-height: 1.6;
+  }
+  .log-block .ok  { color: #48bb78; }
+  .log-block .err { color: #f56565; }
+  .log-block .inf { color: #4299e1; }
+
+  .btn-reset {
+    width: 100%; padding: .7rem;
+    background: transparent; border: 1px solid #cbd5e1;
+    border-radius: var(--radius); color: var(--texte-clair);
+    font-family: 'Inter', sans-serif; font-size: .84rem; cursor: pointer;
+    transition: all var(--transition);
+    margin-top: .75rem;
+    font-weight: 500;
+  }
+  .btn-reset:hover { border-color: var(--qrga-bleu); color: var(--qrga-bleu); background: var(--fond-gris); }
+
+  /* ── Footer ── */
+  footer {
+    margin-top: 3rem;
+    font-size: .75rem; color: var(--texte-clair); text-align: center; line-height: 1.8;
+    font-weight: 500;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .logo-provider {
+    height: 40px;
+    width: auto;
+    opacity: 0.85;
+    transition: opacity var(--transition);
+  }
+  .logo-provider:hover { opacity: 1; }
+  footer a { color: var(--qrga-bleu); text-decoration: none; font-weight: 600; }
+  footer a:hover { text-decoration: underline; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-client">
+    <img src="https://cc-qrga.fr/wp-content/uploads/2022/07/logo-2-1024x395.png" alt="Logo CC QRGA">
+  </div>
+  <div>
+    <h1>CompteurAEP — Rechargement des données</h1>
+    <p>Alimentation en Eau Potable · CC Quercy Rouergue Gorges de l'Aveyron</p>
+  </div>
+</header>
+
+<div class="card" id="auth-card">
+  <div class="card-header"><span class="dot"></span>Connexion ArcGIS Online</div>
+  <div class="card-body">
+    <div class="field-group">
+      <label>URL du portail</label>
+      <input type="text" id="portal-url" value="https://qrga.maps.arcgis.com">
+    </div>
+    <div class="row-2">
+      <div class="field-group">
+        <label>Identifiant</label>
+        <input type="text" id="username" value="AdminAEPQRGA">
+      </div>
+      <div class="field-group">
+        <label>Mot de passe</label>
+        <input type="password" id="password" placeholder="••••••••">
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card" id="file-card">
+  <div class="card-header"><span class="dot"></span>Fichier CSV à charger</div>
+  <div class="card-body">
+    <div class="dropzone" id="dropzone">
+      <input type="file" id="file-input" accept=".csv">
+      <div class="dropzone-icon">📂</div>
+      <div class="dropzone-label" id="dropzone-label">Glisser-déposer le fichier CSV ici</div>
+      <div class="dropzone-sub">ou cliquer pour parcourir · Format : export_YYYYMMDD_HHmm.csv</div>
+    </div>
+    <button class="btn-primary" id="launch-btn" disabled>
+      <span id="btn-icon">▶</span>
+      <span id="btn-text">Lancer le rechargement</span>
+    </button>
+  </div>
+</div>
+
+<div class="card" id="progress-section">
+  <div class="card-header"><span class="dot"></span>Traitement en cours</div>
+  <div class="card-body">
+    <div class="steps">
+      <div class="step" id="step-auth">
+        <div class="step-icon" id="icon-auth">1</div>
+        <div class="step-text">
+          <div class="step-label">Authentification AGOL</div>
+          <div class="step-detail" id="detail-auth">En attente…</div>
+        </div>
+      </div>
+      <div class="step" id="step-read">
+        <div class="step-icon" id="icon-read">2</div>
+        <div class="step-text">
+          <div class="step-label">Lecture et validation du CSV</div>
+          <div class="step-detail" id="detail-read">En attente…</div>
+        </div>
+      </div>
+      <div class="step" id="step-truncate">
+        <div class="step-icon" id="icon-truncate">3</div>
+        <div class="step-text">
+          <div class="step-label">Vidage de la couche (Truncate)</div>
+          <div class="step-detail" id="detail-truncate">En attente…</div>
+        </div>
+      </div>
+      <div class="step" id="step-upload">
+        <div class="step-icon" id="icon-upload">4</div>
+        <div class="step-text">
+          <div class="step-label">Chargement des entités</div>
+          <div class="step-detail" id="detail-upload">En attente…</div>
+        </div>
+      </div>
+      <div class="step" id="step-delete">
+        <div class="step-icon" id="icon-delete">5</div>
+        <div class="step-text">
+          <div class="step-label">Suppression du fichier CSV</div>
+          <div class="step-detail" id="detail-delete">En attente…</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card" id="report-section">
+  <div class="card-header"><span class="dot"></span>Rapport de rechargement</div>
+  <div class="card-body">
+    <div id="report-banner" class="report-banner ok">
+      <span class="icon" id="banner-icon">✅</span>
+      <span id="banner-text">Rechargement terminé avec succès.</span>
+    </div>
+    <div class="report-grid">
+      <div class="stat-box info">
+        <div class="stat-val cyan" id="stat-total">—</div>
+        <div class="stat-lbl">Lignes dans le CSV</div>
+      </div>
+      <div class="stat-box success">
+        <div class="stat-val" id="stat-ok">—</div>
+        <div class="stat-lbl">Entités chargées ✓</div>
+      </div>
+      <div class="stat-box warning">
+        <div class="stat-val" style="color:var(--orange)" id="stat-rejected">—</div>
+        <div class="stat-lbl">Rejetées (sans coords)</div>
+      </div>
+      <div class="stat-box warning">
+        <div class="stat-val" style="color:var(--rouge)" id="stat-errors">—</div>
+        <div class="stat-lbl">Erreurs AGOL</div>
+      </div>
+    </div>
+    <div class="log-block" id="log-output"></div>
+    <button class="btn-reset" id="reset-btn">↩ Recharger un nouveau fichier</button>
+  </div>
+</div>
+
+<footer>
+  <div>Application de mise à jour développée pour la CC QRGA</div>
+  <img class="logo-provider" src="https://uc.infomaniak.com/canvas/v1/images/drive-proxy?url=https%3A%2F%2Fdrive.google.com%2Fuc%3Fexport%3Ddownload%26id%3D1PT0XpSJeRgKqVdsqdfxlE7owly8whTo6" alt="Logo Carte à puce">
+  <div>Un problème ? Support technique : <a href="mailto:carteapuce.sig@gmail.com">carteapuce.sig@gmail.com</a></div>
+</footer>
+
+<script>
+// ── Constantes ──────────────────────────────────────────────
+const LAYER_URL   = "https://services-eu1.arcgis.com/3qCIfsHaFgGRVErH/arcgis/rest/services/CompteurAEP/FeatureServer/0";
+const BATCH_SIZE  = 500;
+const LAT_MIN = 41.0, LAT_MAX = 51.5;
+const LON_MIN = -5.5, LON_MAX = 10.0;
+
+const FIELD_MAP = {
+  "Etat du PDI"               : "Etat_du_PDI",
+  "Numéro de série compteur"  : "Numéro_de_série_compteur",
+  "Latitude"                  : "Latitude",
+  "Longitude"                 : "Longitude"
+};
+
+let selectedFile = null;
+let token        = null;
+let logLines     = [];
+
+const dropzone    = document.getElementById("dropzone");
+const fileInput   = document.getElementById("file-input");
+const launchBtn   = document.getElementById("launch-btn");
+const btnText     = document.getElementById("btn-text");
+const btnIcon     = document.getElementById("btn-icon");
+
+dropzone.addEventListener("dragover",  e => { e.preventDefault(); dropzone.classList.add("drag-over"); });
+dropzone.addEventListener("dragleave", ()=> dropzone.classList.remove("drag-over"));
+dropzone.addEventListener("drop", e => {
+  e.preventDefault();
+  dropzone.classList.remove("drag-over");
+  const f = e.dataTransfer.files[0];
+  if (f) setFile(f);
+});
+fileInput.addEventListener("change", () => { if (fileInput.files[0]) setFile(fileInput.files[0]); });
+
+function setFile(f) {
+  selectedFile = f;
+  dropzone.classList.add("file-selected");
+  document.getElementById("dropzone-label").textContent = `📄 ${f.name}`;
+  dropzone.querySelector(".dropzone-sub").textContent =
+    `${(f.size / 1024).toFixed(1)} Ko · prêt à charger`;
+  launchBtn.disabled = false;
+}
+
+function setStep(id, state, detail) {
+  const el    = document.getElementById(`step-${id}`);
+  const icon  = document.getElementById(`icon-${id}`);
+  const detEl = document.getElementById(`detail-${id}`);
+  el.className = `step ${state}`;
+  if (detail) detEl.textContent = detail;
+  if (state === "active") {
+    icon.innerHTML = '<div class="spinner"></div>';
+  } else if (state === "done") {
+    icon.innerHTML = "✓";
+  } else if (state === "error") {
+    icon.innerHTML = "✗";
+  }
+}
+
+function log(msg, cls = "") {
+  logLines.push(`<span class="${cls}">${msg}</span>`);
+  const el = document.getElementById("log-output");
+  if (el) { el.innerHTML = logLines.join("\n"); el.scrollTop = el.scrollHeight; }
+}
+
+function parseCSV(arrayBuffer) {
+  const bytes = new Uint8Array(arrayBuffer);
+  const hasBOM = bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF;
+  const decoder = new TextDecoder(hasBOM ? "utf-8" : "utf-8");
+  const text    = decoder.decode(arrayBuffer);
+  const lines   = text.replace(/^\uFEFF/, "")
+                      .replace(/\r\n/g, "\n").replace(/\r/g, "\n")
+                      .split("\n").filter(l => l.trim());
+
+  if (lines.length < 2) throw new Error("Fichier CSV vide ou mal formé.");
+  const sep = lines[0].includes(";") ? ";" : ",";
+  const rawHeaders = lines[0].split(sep).map(h => h.trim().replace(/^\uFEFF/, ""));
+  const headers = rawHeaders;
+
+  const required = Object.keys(FIELD_MAP);
+  const missing  = required.filter(r => !headers.includes(r));
+  if (missing.length) throw new Error(`Colonnes manquantes : ${missing.join(", ")}`);
+
+  const rows = [];
+  for (let i = 1; i < lines.length; i++) {
+    const vals = lines[i].split(sep);
+    const row  = {};
+    headers.forEach((h, idx) => { row[h] = vals[idx]?.trim() ?? ""; });
+    rows.push(row);
+  }
+  return { rows, headers };
+}
+
+function validateRows(rows) {
+  let valid = [], noCoords = 0, outOfBounds = 0;
+  for (const row of rows) {
+    const lat = parseFloat(row["Latitude"]?.replace(",", "."));
+    const lon = parseFloat(row["Longitude"]?.replace(",", "."));
+    if (isNaN(lat) || isNaN(lon)) { noCoords++; continue; }
+    if (lat < LAT_MIN || lat > LAT_MAX || lon < LON_MIN || lon > LON_MAX) { outOfBounds++; continue; }
+    row._lat = lat; row._lon = lon;
+    valid.push(row);
+  }
+  return { valid, noCoords, outOfBounds };
+}
+
+async function getToken(portalUrl, username, password) {
+  const url  = `${portalUrl.replace(/\/$/, "")}/sharing/rest/generateToken`;
+  const body = new URLSearchParams({
+    username, password,
+    client: "referer",
+    referer: window.location.origin || "https://www.arcgis.com",
+    expiration: "60",
+    f: "json"
+  });
+  const res  = await fetch(url, { method: "POST", body });
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message || "Authentification échouée");
+  if (!data.token) throw new Error("Token non reçu — vérifiez vos identifiants.");
+  return data.token;
+}
+
+async function uploadCSVToAGOL(portalUrl, username, token, file) {
+  const url  = `${portalUrl.replace(/\/$/, "")}/sharing/rest/content/users/${username}/addItem`;
+  const form = new FormData();
+  form.append("file", file, file.name);
+  form.append("type", "CSV");
+  form.append("title", file.name.replace(".csv", ""));
+  form.append("token", token);
+  form.append("f", "json");
+  const res  = await fetch(url, { method: "POST", body: form });
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message);
+  return data.id;
+}
+
+async function deleteAGOLItem(portalUrl, username, itemId, token) {
+  const url  = `${portalUrl.replace(/\/$/, "")}/sharing/rest/content/users/${username}/items/${itemId}/delete`;
+  const body = new URLSearchParams({ token, f: "json" });
+  const res  = await fetch(url, { method: "POST", body });
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message);
+  return data.success;
+}
+
+async function truncateLayer(token) {
+  const url  = `${LAYER_URL}/deleteFeatures`;
+  const body = new URLSearchParams({ where: "1=1", token, f: "json" });
+  const res  = await fetch(url, { method: "POST", body });
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message);
+  return (data.deleteResults || []).length;
+}
+
+async function appendBatch(features, token) {
+  const url  = `${LAYER_URL}/applyEdits`;
+  const body = new URLSearchParams({
+    adds : JSON.stringify(features),
+    token, f: "json"
+  });
+  const res  = await fetch(url, { method: "POST", body });
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message);
+  const ok  = (data.addResults || []).filter(r => r.success).length;
+  const err = (data.addResults || []).filter(r => !r.success);
+  return { ok, err };
+}
+
+function buildFeature(row) {
+  return {
+    geometry: {
+      x: row._lon, y: row._lat,
+      spatialReference: { wkid: 4326 }
+    },
+    attributes: {
+      "Etat_du_PDI"              : row["Etat du PDI"] || null,
+      "Numéro_de_série_compteur" : row["Numéro de série compteur"] || null,
+      "Latitude"                 : row._lat,
+      "Longitude"                : row._lon
+    }
+  };
+}
+
+launchBtn.addEventListener("click", async () => {
+  const portalUrl = document.getElementById("portal-url").value.trim();
+  const username  = document.getElementById("username").value.trim();
+  const password  = document.getElementById("password").value.trim();
+
+  if (!username || !password) {
+    alert("Veuillez saisir votre mot de passe ArcGIS Online.");
+    return;
+  }
+  if (!selectedFile) {
+    alert("Veuillez sélectionner un fichier CSV.");
+    return;
+  }
+
+  launchBtn.disabled = true;
+  document.getElementById("progress-section").style.display = "block";
+  document.getElementById("report-section").style.display   = "none";
+  logLines = [];
+
+  let totalRows = 0, validRows = [], noCoords = 0, outOfBounds = 0;
+  let totalOK = 0, totalErrors = 0;
+  let csvItemId = null;
+
+  setStep("auth", "active", "Connexion en cours…");
+  try {
+    token = await getToken(portalUrl, username, password);
+    setStep("auth", "done", `Connecté en tant que ${username}`);
+    log(`[AUTH] Token obtenu pour ${username}`, "ok");
+  } catch (e) {
+    setStep("auth", "error", e.message);
+    log(`[AUTH] ERREUR : ${e.message}`, "err");
+    showReport(false, `Échec d'authentification : ${e.message}`, totalRows, 0, 0, 0);
+    return;
+  }
+
+  setStep("read", "active", "Lecture du fichier…");
+  try {
+    const buffer = await selectedFile.arrayBuffer();
+    const { rows } = parseCSV(buffer);
+    totalRows = rows.length;
+    const validated = validateRows(rows);
+    validRows    = validated.valid;
+    noCoords     = validated.noCoords;
+    outOfBounds  = validated.outOfBounds;
+    const rejected = noCoords + outOfBounds;
+    setStep("read", "done", `${totalRows} lignes · ${validRows.length} valides · ${rejected} rejetées`);
+    log(`[CSV] ${totalRows} lignes lues`, "inf");
+    log(`[CSV] ${validRows.length} entités spatialisables`, "ok");
+    if (noCoords)    log(`[CSV] ${noCoords} sans coordonnées → ignorées`, "err");
+    if (outOfBounds) log(`[CSV] ${outOfBounds} hors emprise France → ignorées`, "err");
+  } catch (e) {
+    setStep("read", "error", e.message);
+    log(`[CSV] ERREUR : ${e.message}`, "err");
+    showReport(false, `Erreur de lecture CSV : ${e.message}`, totalRows, 0, noCoords + outOfBounds, 0);
+    return;
+  }
+
+  try {
+    csvItemId = await uploadCSVToAGOL(portalUrl, username, token, selectedFile);
+    log(`[AGOL] CSV uploadé (item ${csvItemId})`, "inf");
+  } catch (e) {
+    log(`[AGOL] Upload CSV impossible (suppression ignorée) : ${e.message}`, "err");
+  }
+
+  setStep("truncate", "active", "Suppression des entités existantes…");
+  try {
+    const deleted = await truncateLayer(token);
+    setStep("truncate", "done", `${deleted} entités supprimées`);
+    log(`[TRUNCATE] ${deleted} entités supprimées`, "ok");
+  } catch (e) {
+    setStep("truncate", "error", e.message);
+    log(`[TRUNCATE] ERREUR : ${e.message}`, "err");
+    showReport(false, `Échec du vidage de la couche : ${e.message}`, totalRows, 0, noCoords + outOfBounds, 0);
+    return;
+  }
+
+  setStep("upload", "active", `Envoi de ${validRows.length} entités…`);
+  const features   = validRows.map(buildFeature);
+  const nbBatches  = Math.ceil(features.length / BATCH_SIZE);
+  let errorsDetail = [];
+
+  try {
+    for (let i = 0; i < features.length; i += BATCH_SIZE) {
+      const batch    = features.slice(i, i + BATCH_SIZE);
+      const batchNum = Math.floor(i / BATCH_SIZE) + 1;
+      setStep("upload", "active", `Lot ${batchNum}/${nbBatches} — ${totalOK + batch.length}/${validRows.length} entités…`);
+      const { ok, err } = await appendBatch(batch, token);
+      totalOK     += ok;
+      totalErrors += err.length;
+      errorsDetail.push(...err);
+      log(`[LOT ${batchNum}/${nbBatches}] ${ok} OK · ${err.length} erreurs`, err.length ? "err" : "ok");
+    }
+    setStep("upload", "done", `${totalOK} entités chargées · ${totalErrors} erreurs`);
+  } catch (e) {
+    setStep("upload", "error", e.message);
+    log(`[UPLOAD] ERREUR : ${e.message}`, "err");
+    showReport(false, `Erreur lors du chargement : ${e.message}`, totalRows, totalOK, noCoords + outOfBounds, totalErrors);
+    return;
+  }
+
+  setStep("delete", "active", "Suppression du fichier CSV…");
+  if (csvItemId) {
+    try {
+      await deleteAGOLItem(portalUrl, username, csvItemId, token);
+      setStep("delete", "done", `Fichier ${selectedFile.name} supprimé de My Content`);
+      log(`[DELETE] CSV supprimé de AGOL (${csvItemId})`, "ok");
+    } catch (e) {
+      setStep("delete", "error", `Suppression échouée : ${e.message}`);
+      log(`[DELETE] ERREUR : ${e.message}`, "err");
+    }
+  } else {
+    setStep("delete", "done", "CSV non uploadé dans AGOL — suppression ignorée");
+    log(`[DELETE] Aucun item AGOL à supprimer`, "inf");
+  }
+
+  const success = totalErrors === 0 && totalOK > 0;
+  const msg = success
+    ? `${totalOK} compteurs rechargés avec succès dans la couche CompteurAEP.`
+    : `${totalOK} chargés · ${totalErrors} erreurs — vérifiez le journal.`;
+  showReport(success, msg, totalRows, totalOK, noCoords + outOfBounds, totalErrors);
+});
+
+function showReport(success, msg, total, ok, rejected, errors) {
+  document.getElementById("report-section").style.display = "block";
+
+  const banner = document.getElementById("report-banner");
+  banner.className = `report-banner ${success ? "ok" : errors > 0 ? "warn" : "fail"}`;
+  document.getElementById("banner-icon").textContent = success ? "✅" : errors > 0 ? "⚠️" : "❌";
+  document.getElementById("banner-text").textContent = msg;
+
+  document.getElementById("stat-total").textContent    = total;
+  document.getElementById("stat-ok").textContent       = ok;
+  document.getElementById("stat-rejected").textContent = rejected;
+  document.getElementById("stat-errors").textContent   = errors;
+
+  const logEl = document.getElementById("log-output");
+  logEl.innerHTML = logLines.join("\n");
+  logEl.scrollTop = logEl.scrollHeight;
+
+  document.getElementById("report-section").scrollIntoView({ behavior: "smooth" });
+}
+
+document.getElementById("reset-btn").addEventListener("click", () => {
+  selectedFile = null; token = null; logLines = [];
+  document.getElementById("progress-section").style.display = "none";
+  document.getElementById("report-section").style.display   = "none";
+  document.getElementById("file-input").value = "";
+  document.getElementById("password").value   = "";
+  document.getElementById("dropzone-label").textContent = "Glisser-déposer le fichier CSV ici";
+  dropzone.querySelector(".dropzone-sub").textContent = "ou cliquer pour parcourir · Format : export_YYYYMMDD_HHmm.csv";
+  dropzone.classList.remove("file-selected");
+  launchBtn.disabled = true;
+  ["auth","read","truncate","upload","delete"].forEach(id => {
+    setStep(id, "", "En attente…");
+    document.getElementById(`icon-${id}`).innerHTML = ["1","2","3","4","5"][["auth","read","truncate","upload","delete"].indexOf(id)];
+  });
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+</script>
+</body>
+</html>
