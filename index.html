@@ -403,7 +403,7 @@ const LON_MIN = -5.5, LON_MAX = 10.0;
 
 const FIELD_MAP = {
   "Etat du PDI"               : "Etat_du_PDI",
-  "Numéro de série compteur"  : "Numéro_de_série_compteur",
+  "Numéro de série compteur"  : "NumÃ_ro_de_sÃ_rie_compteur",
   "Latitude"                  : "Latitude",
   "Longitude"                 : "Longitude"
 };
@@ -568,10 +568,10 @@ function buildFeature(row) {
       spatialReference: { wkid: 4326 }
     },
     attributes: {
-      "Etat_du_PDI"              : row["Etat du PDI"] || null,
-      "Numéro_de_série_compteur" : row["Numéro de série compteur"] || null,
-      "Latitude"                 : row._lat,
-      "Longitude"                : row._lon
+      "Etat_du_PDI"                : row["Etat du PDI"] || null,
+      "NumÃ_ro_de_sÃ_rie_compteur" : row["Numéro de série compteur"] || null,
+      "Latitude"                   : row._lat,
+      "Longitude"                  : row._lon
     }
   };
 }
